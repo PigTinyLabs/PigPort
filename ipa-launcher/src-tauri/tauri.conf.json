@@ -27,9 +27,13 @@
     "active": true,
     "targets": ["app"],
     "category": "Utility",
-    "externalBin": ["binaries/pigport-ipa-worker", "binaries/pigport-ipa-ipatool"],
+    "externalBin": ["binaries/pigport-ipa-worker"],
     "resources": {"runtime-assets/": "runtime-assets/"},
     "icon": ["../../build/icon.png", "../../build/icon.icns"],
-    "macOS": {"minimumSystemVersion": "13.5", "signingIdentity": "-"}
+    "macOS": {
+      "minimumSystemVersion": "13.5",
+      "signingIdentity": "-",
+      "files": {"MacOS/pigport-ipa-ipatool": "runtime-bin/pigport-ipa-ipatool"}
+    }
   }
 }

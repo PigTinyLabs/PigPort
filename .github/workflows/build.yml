@@ -17,6 +17,11 @@ on:
         default: ''
 
 jobs:
+  build-ipa:
+    uses: ./.github/workflows/ipa.yml
+    with:
+      version: ${{ inputs.version }}
+
   build:
     strategy:
       fail-fast: false

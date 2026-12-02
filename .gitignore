@@ -24,3 +24,4 @@ ipa-launcher/src-tauri/target/
 ipa-launcher/src-tauri/gen/
 ipa-launcher/src-tauri/binaries/
 ipa-launcher/src-tauri/runtime-assets/
+ipa-launcher/src-tauri/runtime-bin/

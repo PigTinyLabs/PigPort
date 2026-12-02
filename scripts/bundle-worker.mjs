@@ -95,10 +95,19 @@ if (ipa) {
     if (!verified(bytes)) throw new Error('IPATool release checksum verification failed.');
     writeFileSync(archivePath, bytes);
   }
-  const binary = path.join(binaryDir, `pigport-ipa-ipatool-${triple}`);
+  const runtimeBin = path.join(tauri, 'runtime-bin');
+  mkdirSync(runtimeBin, { recursive: true });
+  const binary = path.join(runtimeBin, 'pigport-ipa-ipatool');
   const executable = execFileSync('tar', ['-xOf', archivePath, `bin/${asset}`], { maxBuffer: 128 * 1024 * 1024 });
   writeFileSync(binary, executable, { mode: 0o755 });
-  execFileSync('/usr/bin/codesign', ['--force', '--sign', '-', binary], { stdio: 'inherit' });
+  // Sign separately so Unicorn's permissions apply only to IPATool.
+  const identity = process.env.PIGPORT_IPA_SIGNING_IDENTITY || '-';
+  const entitlements = path.join(root, 'ipa-launcher', 'ipatool-entitlements.plist');
+  execFileSync('/usr/bin/codesign', [
+    '--force', '--sign', identity, '--options', 'runtime',
+    '--identifier', 'com.pigtinylabs.pigport.ipa.ipatool', '--entitlements', entitlements,
+    ...(identity === '-' ? [] : ['--timestamp']), binary,
+  ], { stdio: 'inherit' });
   cpSync(path.join(root, 'ipa-launcher', 'ipatool-LICENSE.txt'), path.join(assets, 'ipatool-LICENSE.txt'));
 }
 

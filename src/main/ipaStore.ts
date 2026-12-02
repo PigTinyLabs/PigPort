@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { constants, promises as fs } from 'node:fs';
+import { constants, existsSync, promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -27,6 +27,9 @@ function records(stdout: string): JsonRecord[] {
 
 function commandError(error: CommandFailure, detail: string): Error {
   if (error.killed) return new Error('App Store phản hồi quá lâu. Hãy thử lại.');
+  if (/different Team IDs|not valid for use in process/i.test(detail)) {
+    return new Error('macOS đã chặn thư viện đăng nhập của IPATool. Hãy mở bản PigPort IPA mới nhất.');
+  }
   if (/keychain passphrase|user interaction is not allowed|keychain is locked|authorization denied/i.test(detail)) {
     return new Error('IPATool chưa truy cập được Chuỗi khóa. Hãy mở khóa Chuỗi khóa đăng nhập rồi thử lại.');
   }
@@ -54,8 +57,21 @@ function outputExists(): Error {
   return new Error('Tệp này đã tồn tại. Hãy chọn tên khác để giữ tệp đang có.');
 }
 
+function defaultExecutable(): string {
+  const directory = path.dirname(process.execPath);
+  const name = 'pigport-ipa-ipatool';
+  if (path.basename(directory) === 'debug') {
+    const development = [
+      path.join(directory, '../../runtime-bin', name),
+      path.join(directory, '../../../runtime-bin', name),
+    ].find(existsSync);
+    if (development) return development;
+  }
+  return path.join(directory, name);
+}
+
 export class IpaStore {
-  constructor(private readonly executable = path.join(path.dirname(process.execPath), 'pigport-ipa-ipatool')) {}
+  constructor(private readonly executable = defaultExecutable()) {}
 
   private async tool(): Promise<string> {
     if (!await fs.access(this.executable, constants.X_OK).then(() => true, () => false)) {
@@ -100,7 +116,11 @@ export class IpaStore {
         'trap \'/bin/rm -f "$0"; /bin/rmdir "$(/usr/bin/dirname "$0")"\' EXIT',
         shellQuote(executable) + ' auth login',
         'status=$?',
-        'printf "\\nQuay lại PigPort IPA và kiểm tra đăng nhập.\\n"',
+        'if [ "$status" -eq 0 ]; then',
+        '  printf "\\nQuay lại PigPort IPA và kiểm tra đăng nhập.\\n"',
+        'else',
+        '  printf "\\nĐăng nhập chưa hoàn tất. Xem lỗi ở trên rồi thử lại từ PigPort IPA.\\n"',
+        'fi',
         'exit "$status"',
         '',
       ].join('\n'), { mode: 0o700, flag: 'wx' });

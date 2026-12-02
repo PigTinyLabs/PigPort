@@ -22,3 +22,5 @@ npm run dist:ipa
 ```
 
 Bản build nằm tại `ipa-launcher/src-tauri/target/release/bundle/macos/PigPort IPA.app`. App đóng gói sẵn trình xử lý IPA và có thể mở trực tiếp trên máy build.
+
+GitHub Actions chạy kiểm thử và tạo ZIP Apple Silicon cho PR liên quan. Nightly và Release thu thập ZIP riêng của PigPort IPA. Workflow IPA ký ad-hoc. Khi build bằng Developer ID đã có trong Chuỗi khóa, đặt cùng tên chứng chỉ qua `PIGPORT_IPA_SIGNING_IDENTITY` cho IPATool và cấu hình ký của Tauri cho app.

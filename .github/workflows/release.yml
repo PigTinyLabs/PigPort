@@ -36,6 +36,7 @@ jobs:
 
             | Platform | Installer File | Supported Games |
             |---|---|---|
+            | **Mac Apple Silicon** | `PigPort-IPA-…-mac-arm64.zip` | Standalone IPA downloader and launcher |
             | **Mac Apple Silicon (M1/M2/M3/M4)** | `PigPort-${{ github.ref_name }}-mac-arm64.dmg` | **Both iOS (IPA)** and **Android (APK/XAPK)** |
             | **Mac Intel (x64)** | `PigPort-${{ github.ref_name }}-mac-x64.dmg` | Android (APK/XAPK) |
             | **Windows (x64)** | `PigPort-${{ github.ref_name }}-win-x64.exe` or portable `.zip` | Android (APK/XAPK) |

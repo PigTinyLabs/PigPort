@@ -1,0 +1,83 @@
+name: PigPort IPA
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/ipa.yml'
+      - '.github/workflows/build.yml'
+      - 'build/**'
+      - 'ipa-launcher/**'
+      - 'package*.json'
+      - 'scripts/**'
+      - 'src/**'
+      - 'src-tauri/src/worker.rs'
+      - 'tsconfig*.json'
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        description: Release version for the IPA app
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    defaults:
+      run:
+        shell: bash
+    env:
+      IPA_TARGET: aarch64-apple-darwin
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Set up Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add "$IPA_TARGET"
+
+      - run: npm ci
+      - run: npm test
+
+      - name: Set IPA version
+        if: inputs.version
+        env:
+          IPA_VERSION: ${{ inputs.version }}
+        run: npm --prefix ipa-launcher version "${IPA_VERSION#v}" --no-git-tag-version --allow-same-version
+
+      - name: Build PigPort IPA
+        run: npm run dist:ipa -- --target "$IPA_TARGET" -- --locked
+
+      - name: Verify and package the app
+        run: |
+          app="ipa-launcher/src-tauri/target/$IPA_TARGET/release/bundle/macos/PigPort IPA.app"
+          helper="$app/Contents/MacOS/pigport-ipa-ipatool"
+          codesign --verify --deep --strict "$app"
+          lipo "$helper" -verify_arch arm64
+          "$helper" --version
+          entitlements="$(mktemp)"
+          codesign -d --entitlements :- "$helper" > "$entitlements"
+          for key in allow-jit disable-library-validation; do
+            test "$(plutil -extract "com\\.apple\\.security\\.cs\\.$key" raw -o - "$entitlements")" = true
+          done
+          version="$(node -p 'require("./ipa-launcher/package.json").version')"
+          mkdir -p release
+          ditto -c -k --sequesterRsrc --keepParent "$app" "release/PigPort-IPA-$version-mac-arm64.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pigport-ipa-mac-arm64
+          path: release/PigPort-IPA-*-mac-arm64.zip
+          if-no-files-found: error
+          compression-level: 0
